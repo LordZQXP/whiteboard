@@ -43,6 +43,9 @@ var MAX_DEPTH = 20;
 /** Returned in place of a node that must not reach fabric. */
 var DROP = Symbol('drop');
 
+/** Stands in for the page's address. `.invalid` can never exist. */
+var OWN_ORIGIN = 'https://stemboard.invalid';
+
 /**
  * An `Image` `src` is the one field that makes the teacher's browser talk to a
  * host the student chose (Finding 29.1). The only image this whiteboard
@@ -52,8 +55,15 @@ var DROP = Symbol('drop');
 function isAllowedImageSrc(src) {
   if (typeof src !== 'string') return false;
   if (src.startsWith('data:image/')) return true;
-  // `//evil.example` is protocol-relative, and therefore remote.
-  return src.startsWith('/') && !src.startsWith('//');
+  // Same-origin path. Resolved the way a browser
+  // would, because `//evil.example`, `/\evil.example` and a slash-tab-slash
+  // all name another host (Finding 52).
+  if (!src.startsWith('/')) return false;
+  try {
+    return new URL(src, OWN_ORIGIN).origin === OWN_ORIGIN;
+  } catch (_unused) {
+    return false;
+  }
 }
 function clean(node, depth) {
   if (node === null || typeof node !== 'object') return node;
